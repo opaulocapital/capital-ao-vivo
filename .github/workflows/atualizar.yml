@@ -1,0 +1,35 @@
+name: Atualizar portal
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buscar noticias
+        run: python3 noticias.py
+        env:
+          PORTAL_PUBLICO: "1"
+      - name: Separar o que vai ao ar
+        run: mkdir site && cp index.html noticias.js site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: site
+        uses: actions/deploy-pages@v4
