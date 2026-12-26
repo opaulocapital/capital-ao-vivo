@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capital Ao Vivo | Bolsa, Nasdaq e S&amp;P 500 em tempo real</title>
+<meta name="description" content="Ibovespa, Nasdaq, S&P 500, dólar e notícias do mercado em tempo real, explicados de forma simples. Por Paulo Henrique | Dividendos (@opaulocapital).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Lora:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sala de controle de um investidor comum — calma, direta, sem jargão
+   IDEA: um painel de mesa de operações traduzido para quem está começando
+   PICTURE: os três índices grandes lado a lado + relógio dos pregões
+   COLOUR and TYPE: preto #0b0b0d, azul Capital #1769AA, verde #087A42 alta, vermelho #C62828 queda; Inter + Lora na marca
+   LAYOUT: faixa de cotações, herói com 3 gráficos, relógios, notícias + agenda, mapa de calor, glossário, rodapé */
+:root{--bg:#0b0b0d;--panel:#141519;--line:#26282f;--ink:#f1f2f4;--mute:#9aa0aa;--blue:#5fa8e8;--green:#2ecc71;--red:#ff4d4d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--blue)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand b{font:700 34px/1 Lora,serif;letter-spacing:-.5px}
+.brand span{font-size:12px;letter-spacing:2px;color:var(--mute)}
+.live{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--mute)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--red);animation:p 1.6s infinite}
+@keyframes p{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.dot{animation:none}}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;padding:10px 14px;border:1px solid var(--line);border-radius:999px}
+nav a:hover,nav a:focus-visible{border-color:var(--blue);outline:none}
+.tape{border-block:1px solid var(--line);min-height:46px}
+h1{font-size:clamp(30px,4.4vw,50px);line-height:1.05;margin:28px 0 6px;text-wrap:balance}
+.lead{color:var(--mute);max-width:70ch;margin:0 0 22px}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.1;margin:0 0 14px}
+section{padding:34px 0;border-top:1px solid var(--line)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;overflow:hidden}
+.card h3{margin:2px 4px 10px;font-size:15px;color:var(--mute);font-weight:600}
+.pilha{position:relative}.pilha .w{position:relative;transition:opacity .3s}.pilha.reserva-on .w{opacity:0;pointer-events:none}.reserva{position:absolute;inset:0;display:none;flex-direction:column;padding:12px 8px}.pilha.reserva-on .reserva{display:flex}.reserva b{font-size:26px}.reserva svg{flex:1;min-height:0;width:100%;margin:14px 0}.reserva small{color:var(--mute);font-size:13px}
+.w{min-height:220px}.w.tall{min-height:520px}.w.mid{min-height:430px}
+.clocks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.clock{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.clock .n{font-weight:800;font-size:17px}.clock .t{font-size:30px;font-weight:800;letter-spacing:-.5px}
+.clock .s{font-size:14px;font-weight:600}.open{color:var(--green)}.closed{color:var(--red)}
+.gloss{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.gloss .card p{margin:6px 4px 4px;font-size:15px}.gloss b.k{font-size:22px;display:block;margin:2px 4px}
+.calc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.3fr);gap:12px;align-items:end}
+label{font-size:14px;color:var(--mute);display:block;margin-bottom:6px}
+input{width:100%;font:600 16px Inter,sans-serif;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0f1014;color:var(--ink)}
+input:focus-visible{outline:2px solid var(--blue)}
+.res{background:var(--panel);border:1px solid var(--blue);border-radius:14px;padding:12px 16px}
+.res .big{font-size:clamp(26px,3vw,36px);font-weight:800;color:var(--green);white-space:nowrap}
+footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:900px){.grid3,.grid2{grid-template-columns:minmax(0,1fr)}.clocks,.gloss{grid-template-columns:repeat(2,minmax(0,1fr))}.calc{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.clocks,.gloss{grid-template-columns:minmax(0,1fr)}}
+.news{list-style:none;margin:0;padding:0;max-height:640px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3a3d46 transparent}
+.news a{display:block;padding:12px 8px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;line-height:1.35}
+.news a:hover,.news a:focus-visible{background:#1c1e24;outline:none}
+.news time{display:block;font-size:13px;font-weight:400;color:var(--mute);margin-bottom:2px}
+.fontes{display:flex;flex-wrap:wrap;gap:6px;margin:0 4px 10px}
+.fontes button{font:600 13px Inter,sans-serif;color:var(--ink);background:none;padding:7px 11px;border:1px solid var(--line);border-radius:999px;cursor:pointer}
+.fontes button:hover,.fontes button:focus-visible{border-color:var(--blue);outline:none}
+.fontes button[aria-pressed=true]{background:#1769AA;border-color:#1769AA;color:#fff}
+.news b{color:var(--blue);font-weight:600}
+.guia{max-height:250px}
+.news small{color:var(--mute);font-weight:400;font-size:13px}
+.news a span{display:block;font-weight:400;font-size:14px;color:var(--mute);margin-top:2px}
+.abrir{display:block;text-align:center;margin-top:12px;padding:12px;border-radius:12px;background:#1769AA;color:#fff;text-decoration:none;font-weight:600}
+.abrir:hover,.abrir:focus-visible{background:#1f7cc6;outline:none}
+.acoes{display:flex;justify-content:space-between;gap:8px;margin:8px 4px 2px;font-size:14px}
+.acoes button{font:600 14px Inter,sans-serif;color:var(--blue);background:none;border:0;padding:6px 0;cursor:pointer}
+.acoes a{padding:6px 0}.acoes button:focus-visible{outline:2px solid var(--blue)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><b>Capital</b><span>AO VIVO</span></div>
+  <nav aria-label="Seções">
+    <a href="#indices">Índices</a><a href="#pregoes">Pregões</a><a href="#noticias">Notícias</a><a href="#mapa">Mapa</a><a href="#entenda">Entenda</a><a href="#calculadora">Quanto rende</a>
+  </nav>
+  <span class="live"><i class="dot" aria-hidden="true"></i>Cotações em tempo real*</span>
+</header>
+</div>
+
+<div class="tape"><div class="tradingview-widget-container" id="tape"></div></div>
+
+<main class="wrap">
+  <h1>Bolsa brasileira, Nasdaq e S&amp;P 500 no mesmo painel, explicados sem economês.</h1>
+  <p class="lead">Acompanhe os três mercados que mais mexem com o seu dinheiro, veja se as bolsas estão abertas agora e entenda cada número com exemplo de verdade.</p>
+
+  <section id="indices" aria-label="Índices">
+    <div class="grid3">
+      <div class="card"><h3>🇧🇷 Ibovespa (B3)</h3><div class="pilha reserva-on"><div class="w mid" id="w-ibov"></div><div class="reserva" id="r-w-ibov"><small>Carregando o gráfico… Se não aparecer, um bloqueador de anúncios pode estar barrando. Use o link “Abrir no TradingView” abaixo.</small></div></div><div class="acoes"><button type="button" data-recarregar="w-ibov">↻ Recarregar</button><a href="https://br.tradingview.com/symbols/BMFBOVESPA-IBOV/" target="_blank" rel="noopener">Abrir no TradingView ↗</a></div></div>
+      <div class="card"><h3>🇺🇸 Nasdaq 100</h3><div class="pilha reserva-on"><div class="w mid" id="w-ndx"></div><div class="reserva" id="r-w-ndx"><small>Carregando o gráfico… Se não aparecer, um bloqueador de anúncios pode estar barrando. Use o link “Abrir no TradingView” abaixo.</small></div></div><div class="acoes"><button type="button" data-recarregar="w-ndx">↻ Recarregar</button><a href="https://br.tradingview.com/symbols/NASDAQ-NDX/" target="_blank" rel="noopener">Abrir no TradingView ↗</a></div></div>
+      <div class="card"><h3>🇺🇸 S&amp;P 500</h3><div class="pilha reserva-on"><div class="w mid" id="w-spx"></div><div class="reserva" id="r-w-spx"><small>Carregando o gráfico… Se não aparecer, um bloqueador de anúncios pode estar barrando. Use o link “Abrir no TradingView” abaixo.</small></div></div><div class="acoes"><button type="button" data-recarregar="w-spx">↻ Recarregar</button><a href="https://br.tradingview.com/symbols/SP-SPX/" target="_blank" rel="noopener">Abrir no TradingView ↗</a></div></div>
+    </div>
+  </section>
+
+  <section id="pregoes">
+    <h2>As bolsas estão abertas agora?</h2>
+    <div class="clocks" id="clocks"></div>
+    <p class="lead" style="margin-top:12px">Horário regular de negociação, sem considerar feriados. Horários mostrados em Brasília.</p>
+  </section>
+
+  <section id="noticias">
+    <h2>O que está mexendo com o mercado</h2>
+    <div class="grid2">
+      <div class="card"><h3>Últimas de economia, todos os sites <span id="news-em"></span></h3>
+        <div class="fontes" id="news-f" role="group" aria-label="Filtrar por site"></div>
+        <ul class="news" id="news"><li style="padding:12px 8px;color:var(--mute)">Carregando notícias…</li></ul></div>
+      <div class="card"><h3>Agenda econômica (Brasil e EUA)</h3><div class="w" id="w-cal"></div>
+        <a class="abrir" href="https://br.tradingview.com/economic-calendar/" target="_blank" rel="noopener">Abrir a agenda completa no TradingView ↗</a>
+        <h3 style="margin-top:16px">O que é cada evento? Clique para ver o gráfico</h3>
+        <ul class="news guia">
+          <li><a href="https://br.tradingview.com/symbols/ECONOMICS-USIJC/" target="_blank" rel="noopener">🇺🇸 Pedidos de seguro-desemprego <small>Initial Jobless Claims</small><span>Quantas pessoas pediram o seguro na semana. Subiu muito, a economia pode estar esfriando.</span></a></li>
+          <li><a href="https://br.tradingview.com/symbols/ECONOMICS-USBCOI/" target="_blank" rel="noopener">🇺🇸 PMI da indústria (ISM) <small>ISM Manufacturing PMI</small><span>Termômetro das fábricas. Acima de 50 é crescimento; abaixo, encolhimento.</span></a></li>
+          <li><a href="https://br.tradingview.com/symbols/ECONOMICS-USJO/" target="_blank" rel="noopener">🇺🇸 Vagas abertas <small>JOLTS Job Openings</small><span>Muita vaga sobrando indica economia aquecida e juro alto por mais tempo.</span></a></li>
+          <li><a href="https://br.tradingview.com/symbols/ECONOMICS-USNFP/" target="_blank" rel="noopener">🇺🇸 Payroll <small>Nonfarm Payrolls</small><span>Empregos criados no mês fora do campo. É um dos dados que mais mexem com dólar e bolsa.</span></a></li>
+          <li><a href="https://br.tradingview.com/symbols/ECONOMICS-USIRYY/" target="_blank" rel="noopener">🇺🇸 Inflação dos EUA (CPI) <small>Inflation Rate</small><span>Inflação alta dificulta a queda dos juros e costuma fortalecer o dólar.</span></a></li>
+          <li><a href="https://br.tradingview.com/symbols/ECONOMICS-USINTR/" target="_blank" rel="noopener">🇺🇸 Juros dos EUA (Fed) <small>Interest Rate</small><span>Juro alto lá puxa dinheiro para fora do Brasil e pressiona o dólar aqui.</span></a></li>
+          <li><a href="https://br.tradingview.com/symbols/ECONOMICS-BRINTR/" target="_blank" rel="noopener">🇧🇷 Selic (Copom) <small>Interest Rate</small><span>Selic alta favorece a renda fixa e costuma pesar na bolsa.</span></a></li>
+          <li><a href="https://br.tradingview.com/symbols/ECONOMICS-BRIRYY/" target="_blank" rel="noopener">🇧🇷 Inflação (IPCA) <small>Inflation Rate</small><span>É o que corrói o seu dinheiro. Também guia a decisão da Selic.</span></a></li>
+          <li><a href="https://br.tradingview.com/symbols/ECONOMICS-BRUR/" target="_blank" rel="noopener">🇧🇷 Desemprego <small>Unemployment Rate</small><span>Desemprego baixo ajuda o consumo, mas pode pressionar a inflação.</span></a></li>
+          <li><a href="https://br.tradingview.com/symbols/ECONOMICS-BRGDPYY/" target="_blank" rel="noopener">🇧🇷 PIB <small>GDP</small><span>Tudo o que o país produziu. Mostra se a economia cresce ou encolhe.</span></a></li>
+        </ul></div>
+    </div>
+  </section>
+
+  <section id="mapa">
+    <h2>Mapa do mercado</h2>
+    <div class="grid2">
+      <div class="card"><h3>Visão geral: Brasil, EUA, moedas e commodities</h3><div class="w tall" id="w-overview"></div></div>
+      <div class="card"><h3>Mapa de calor do S&amp;P 500</h3><div class="w tall" id="w-heat"></div></div>
+    </div>
+  </section>
+
+  <section id="entenda">
+    <h2>Entenda em 20 segundos</h2>
+    <div class="gloss" id="gloss"></div>
+  </section>
+
+  <section id="calculadora">
+    <h2>Quanto rende em dividendos?</h2>
+    <div class="calc">
+      <div><label for="v">Valor investido (R$)</label><input id="v" inputmode="decimal" value="10000"></div>
+      <div><label for="dy">Dividend yield ao ano (%)</label><input id="dy" inputmode="decimal" value="8"></div>
+      <div><label for="anos">Anos reinvestindo</label><input id="anos" inputmode="numeric" value="10"></div>
+      <div class="res" aria-live="polite"><div id="r1">—</div><div class="big" id="r2">—</div><div id="r3" style="color:var(--mute);font-size:14px">—</div></div>
+    </div>
+    <p class="lead" style="margin-top:12px">Simulação simples: dividendos reinvestidos, sem variação do preço da ação, sem impostos e sem custos. Serve para ter noção, não é promessa de retorno.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><b>Capital Ao Vivo</b> é um projeto de <a href="https://instagram.com/opaulocapital">Paulo Henrique | Dividendos (@opaulocapital)</a>, servidor público que investe.</p>
+    <p>*Notícias: título e link do site de origem, indicado em cada uma. Gráficos, cotações e agenda: widgets gratuitos da <a href="https://br.tradingview.com/">TradingView</a>. Algumas cotações podem ter atraso de até 15 minutos, conforme a bolsa. Nasdaq 100 e S&amp;P 500 aparecem pelos contratos de referência da FOREX.com, que seguem os índices quase tick a tick.</p>
+    <p>Conteúdo educativo, não é recomendação de investimento.</p>
+  </div>
+</footer>
+
+<script>
+{
+  const TV = "https://s3.tradingview.com/external-embedding/";
+  const quadros = {};
+  // topo e índices carregam na hora; os de baixo, só quando chegam perto da tela (alivia o navegador)
+  const olho = "IntersectionObserver" in window ? new IntersectionObserver(v => v.forEach(e => { if (e.isIntersecting) { olho.unobserve(e.target); montar(e.target.id); } }), { rootMargin: "600px" }) : null;
+  const put = (id, file, cfg) => {
+    const box = document.getElementById(id); if (!box) return; quadros[id] = [file, cfg];
+    if (olho && ["w-cal", "w-overview", "w-heat"].includes(id)) olho.observe(box); else montar(id);
+  };
+  const montar = id => {
+    const [file, cfg] = quadros[id];
+    const box = document.getElementById(id); box.replaceChildren(); box.closest(".pilha")?.classList.add("reserva-on");
+    box.classList.add("tradingview-widget-container");
+    const inner = document.createElement("div"); inner.className = "tradingview-widget-container__widget"; box.appendChild(inner);
+    const s = document.createElement("script"); s.src = TV + file; s.async = true; s.textContent = JSON.stringify(cfg); box.appendChild(s);
+  };
+  // o gráfico próprio (reserva) só sai de cena quando o TradingView avisa que desenhou o dele
+  addEventListener("message", e => {
+    if (!/^https:\/\/([\w-]+\.)?tradingview(-widget)?\.com$/.test(e.origin) || e.data?.name !== "tv-widget-ready") return;
+    [...document.querySelectorAll(".pilha iframe")].find(f => f.contentWindow === e.source)?.closest(".pilha").classList.remove("reserva-on");
+  });
+  const reserva = ind => Object.entries(ind || {}).forEach(([id, d]) => {
+    const cx = document.getElementById("r-" + id); if (!cx) return;
+    const n = x => x.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), va = (d.v / d.a - 1) * 100, sobe = va >= 0;
+    const ys = d.p.map(p => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), x0 = d.p[0][0], dx = d.p.at(-1)[0] - x0 || 1;
+    const pts = d.p.map(p => ((p[0] - x0) / dx * 300).toFixed(1) + "," + (195 - (p[1] - lo) / (hi - lo || 1) * 185).toFixed(1)).join(" ");
+    cx.innerHTML = `<div><b>${n(d.v)}</b> <span style="color:var(--${sobe ? "green" : "red"});font-weight:600">${sobe ? "+" : ""}${n(va)}%</span></div><svg viewBox="0 0 300 200" preserveAspectRatio="none" role="img" aria-label="Gráfico do último pregão"><polygon points="0,200 ${pts} 300,200" fill="rgba(23,105,170,.25)"/><polyline points="${pts}" fill="none" stroke="#5FA8E8" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><small>Último pregão: ${quando.format(new Date(d.h * 1000))} • Yahoo Finance</small>`;
+  });
+  const base = { colorTheme: "dark", isTransparent: true, locale: "br", width: "100%" };
+  put("tape", "embed-widget-ticker-tape.js", { ...base, displayMode: "adaptive", showSymbolLogo: true, symbols: [
+    { proName: "BMFBOVESPA:IBOV", title: "Ibovespa" }, { proName: "FOREXCOM:NSXUSD", title: "Nasdaq 100" },
+    { proName: "FOREXCOM:SPXUSD", title: "S&P 500" }, { proName: "FX_IDC:USDBRL", title: "Dólar" },
+    { proName: "BMFBOVESPA:PETR4", title: "Petrobras" }, { proName: "BMFBOVESPA:VALE3", title: "Vale" },
+    { proName: "BMFBOVESPA:ITUB4", title: "Itaú" }, { proName: "BMFBOVESPA:BBAS3", title: "Banco do Brasil" },
+    { proName: "BITSTAMP:BTCUSD", title: "Bitcoin" } ] });
+  const mini = sym => ({ ...base, symbol: sym, height: 420, dateRange: "1D", trendLineColor: "rgba(95,168,232,1)", underLineColor: "rgba(23,105,170,0.25)", largeChartUrl: "" });
+  put("w-ibov", "embed-widget-mini-symbol-overview.js", mini("BMFBOVESPA:IBOV"));
+  put("w-ndx", "embed-widget-mini-symbol-overview.js", mini("FOREXCOM:NSXUSD"));
+  put("w-spx", "embed-widget-mini-symbol-overview.js", mini("FOREXCOM:SPXUSD"));
+  // notícias: noticias.js é gerado pelo noticias.py (todos os sites); a Agência Brasil também é lida direto, ao vivo
+  const quando = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const el = (tag, txt) => { const x = document.createElement(tag); if (txt) x.textContent = txt; return x; };
+  let lista = [], filtro = "Todos";
+  const mostrar = () => {
+    const ul = document.getElementById("news"), bar = document.getElementById("news-f");
+    if (!lista.length) { ul.replaceChildren(el("li", "Não deu para carregar as notícias agora. Atualize a página em alguns minutos.")); return; }
+    const sites = ["Todos", ...new Set(lista.map(i => i.f))]; if (!sites.includes(filtro)) filtro = "Todos";
+    bar.replaceChildren(...sites.map(s => { const b = el("button", s); b.type = "button"; b.setAttribute("aria-pressed", s === filtro); b.onclick = () => { filtro = s; mostrar(); ul.scrollTop = 0; }; return b; }));
+    ul.replaceChildren(...lista.filter(i => filtro === "Todos" || i.f === filtro).map(i => {
+      const li = el("li"), a = el("a"), t = el("time"); a.href = i.l; a.target = "_blank"; a.rel = "noopener";
+      t.dateTime = i.d; t.append(el("b", i.f), " • " + quando.format(new Date(i.d))); a.append(t, i.t); li.append(a); return li; }));
+  };
+  const lerArquivo = () => new Promise(ok => { const s = el("script"); s.src = "noticias.js?" + Date.now(); s.onload = s.onerror = () => { s.remove(); ok(window.NOTICIAS || { itens: [] }); }; document.head.append(s); });
+  const lerAgencia = async () => {
+    try {
+      const r = await fetch("https://agenciabrasil.ebc.com.br/rss/economia/feed.xml", { cache: "no-store" }); if (!r.ok) return [];
+      const xml = new DOMParser().parseFromString(await r.text(), "text/xml");
+      return [...xml.querySelectorAll("item")].map(i => { const v = q => (i.querySelector(q)?.textContent || "").trim(), d = new Date(v("pubDate")); return { f: "Agência Brasil", t: v("title"), l: v("link").replace(/^http:/, "https:"), d: isNaN(d) ? "" : d.toISOString() }; })
+        .filter(i => i.t && i.d && i.l.startsWith("https://agenciabrasil.ebc.com.br/"));
+    } catch (e) { return []; }
+  };
+  const noticias = async () => {
+    const [arq, ag] = await Promise.all([lerArquivo(), lerAgencia()]), vistos = new Set(); reserva(arq.ind);
+    const nova = [...arq.itens, ...ag].filter(i => i.l.startsWith("https://") && !vistos.has(i.l) && vistos.add(i.l)).sort((a, b) => new Date(b.d) - new Date(a.d));
+    document.getElementById("news-em").textContent = arq.em ? "• atualizado " + quando.format(new Date(arq.em)) : "";
+    if (JSON.stringify(nova) !== JSON.stringify(lista) || !nova.length) { lista = nova.length ? nova : lista; mostrar(); }
+  };
+  noticias(); setInterval(noticias, 120000);
+  put("w-cal", "embed-widget-events.js", { ...base, height: 360, importanceFilter: "0,1", countryFilter: "br,us" });
+  put("w-overview", "embed-widget-market-overview.js", { ...base, height: 520, dateRange: "1D", showChart: true, tabs: [
+    { title: "Brasil", symbols: [{ s: "BMFBOVESPA:IBOV", d: "Ibovespa" }, { s: "BMFBOVESPA:PETR4", d: "Petrobras" }, { s: "BMFBOVESPA:VALE3", d: "Vale" }, { s: "BMFBOVESPA:ITUB4", d: "Itaú" }, { s: "BMFBOVESPA:BBAS3", d: "Banco do Brasil" }, { s: "BMFBOVESPA:TAEE11", d: "Taesa" }] },
+    { title: "EUA", symbols: [{ s: "FOREXCOM:SPXUSD", d: "S&P 500" }, { s: "FOREXCOM:NSXUSD", d: "Nasdaq 100" }, { s: "FOREXCOM:DJI", d: "Dow Jones" }, { s: "NASDAQ:NVDA", d: "Nvidia" }, { s: "NASDAQ:AAPL", d: "Apple" }] },
+    { title: "Moedas", symbols: [{ s: "FX_IDC:USDBRL", d: "Dólar" }, { s: "FX_IDC:EURBRL", d: "Euro" }, { s: "BITSTAMP:BTCUSD", d: "Bitcoin" }] },
+    { title: "Commodities", symbols: [{ s: "TVC:UKOIL", d: "Petróleo Brent" }, { s: "TVC:GOLD", d: "Ouro" }, { s: "CBOT:ZS1!", d: "Soja" }] } ] });
+  put("w-heat", "embed-widget-stock-heatmap.js", { ...base, dataSource: "SPX500", grouping: "sector", blockSize: "market_cap_basic", blockColor: "change", hasTopBar: false, isZoomEnabled: true, hasSymbolTooltip: true, height: 520 });
+
+  document.querySelectorAll("[data-recarregar]").forEach(b => b.onclick = () => montar(b.dataset.recarregar));
+
+  // relógio dos pregões (horário regular, sem feriados)
+  const mercados = [
+    { n: "B3 (São Paulo)", tz: "America/Sao_Paulo", a: [10, 0], f: [17, 0] },
+    { n: "Nasdaq / NYSE", tz: "America/New_York", a: [9, 30], f: [16, 0] },
+    { n: "Londres (LSE)", tz: "Europe/London", a: [8, 0], f: [16, 30] },
+    { n: "Tóquio (TSE)", tz: "Asia/Tokyo", a: [9, 0], f: [15, 30] } ];
+  const parts = (tz) => { const p = {}; new Intl.DateTimeFormat("en-US", { timeZone: tz, hour12: false, weekday: "short", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date()).forEach(x => p[x.type] = x.value); return p; };
+  const brt = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+  const clocks = document.getElementById("clocks");
+  const tick = () => {
+    clocks.innerHTML = mercados.map(m => {
+      const p = parts(m.tz); const min = (+p.hour % 24) * 60 + +p.minute;
+      const util = !["Sat", "Sun"].includes(p.weekday);
+      const aberto = util && min >= m.a[0] * 60 + m.a[1] && min < m.f[0] * 60 + m.f[1];
+      const hh = String(+p.hour % 24).padStart(2, "0") + ":" + p.minute;
+      return `<div class="clock"><div class="n">${m.n}</div><div class="t">${hh}</div><div class="s ${aberto ? "open" : "closed"}">${aberto ? "● Aberta" : "● Fechada"}</div></div>`;
+    }).join("") + "";
+  };
+  tick(); setInterval(tick, 20000);
+  void brt;
+
+  const gloss = [
+    ["DY", "Dividend yield: quanto a ação pagou em 12 meses dividido pelo preço. R$ 10 mil com DY de 8% = R$ 800 no ano. Acima de 6% já é alto."],
+    ["P/L", "Preço dividido pelo lucro por ação. P/L 8 = o preço paga 8 anos de lucro. Até 10 costuma ser barato, acima de 20 é caro ou aposta em crescimento."],
+    ["P/VP", "Preço dividido pelo patrimônio por ação. Abaixo de 1, você paga menos que o patrimônio contábil. Pode ser oportunidade ou sinal de problema."],
+    ["Selic", "A taxa básica de juros do Brasil, definida pelo Copom. Selic alta deixa a renda fixa mais atrativa e costuma pesar na bolsa."]];
+  document.getElementById("gloss").innerHTML = gloss.map(([k, t]) => `<div class="card"><b class="k">${k}</b><p>${t}</p></div>`).join("");
+
+  // calculadora
+  const num = id => { const v = parseFloat(String(document.getElementById(id).value).replace(/\./g, "").replace(",", ".")); return isFinite(v) ? v : 0; };
+  const brl = x => x.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const calc = () => {
+    const v = num("v"), dy = num("dy") / 100, n = Math.max(0, Math.min(60, Math.round(num("anos"))));
+    const final = v * Math.pow(1 + dy, n); const mesHoje = v * dy / 12; const mesFim = final * dy / 12;
+    document.getElementById("r1").textContent = `Hoje: ${brl(mesHoje)} por mês`;
+    document.getElementById("r2").textContent = `${brl(mesFim)}/mês`;
+    document.getElementById("r3").textContent = `depois de ${n} anos reinvestindo (patrimônio de ${brl(final)})`;
+  };
+  ["v", "dy", "anos"].forEach(id => document.getElementById(id).addEventListener("input", calc)); calc();
+}
+</script>
+</body>
+</html>
