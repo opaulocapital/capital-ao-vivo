@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- connect-src 'none': esta pagina nao consegue enviar dados para lugar nenhum -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Minha Carteira | Capital Ao Vivo</title>
+<meta name="description" content="Controle grátis de carteira, preço médio, dividendos e gastos do mês. Os dados ficam só no seu aparelho.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Lora:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/carteira.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="brand" href="index.html"><b>Capital</b><span>MINHA CARTEIRA</span></a>
+  <a class="volta" href="index.html">← Mercado ao vivo</a>
+</header>
+<p class="aviso"><b>Seus dados ficam só neste aparelho.</b> Nada é enviado para a internet, e nenhuma ordem vai para a bolsa. Faça backup de vez em quando na aba Backup.</p>
+<nav id="abas" aria-label="Partes da carteira"></nav>
+<p id="msg" role="status" aria-live="polite"></p>
+
+<main>
+<section id="resumo" data-aba="Resumo do mês">
+  <div class="linha"><h1>Resumo do mês</h1><input type="month" id="mes" aria-label="Mês"></div>
+  <div class="cards" id="res-cards"></div>
+  <div class="card"><h2>Gastos por categoria</h2><div id="res-cat"></div></div>
+  <div class="card"><h2>Últimos 6 meses</h2><div class="rola"><table id="res-meses"></table></div></div>
+</section>
+
+<section id="carteira" data-aba="Carteira" hidden>
+  <h1>Minha carteira</h1>
+  <div class="cards" id="cart-cards"></div>
+  <div class="card"><h2>O que eu tenho</h2><div class="rola"><table id="cart-pos"></table></div><p class="nota">Digite o preço atual para ver o resultado. O resultado não inclui os proventos.</p></div>
+  <form class="card" id="f-op"><h2>Registrar compra ou venda</h2><div class="campos">
+    <label>Operação<select name="tipo"><option value="compra">Compra</option><option value="venda">Venda</option><option value="recebida">Bonificação ou desdobramento</option></select></label>
+    <label>Data<input type="date" name="data" required></label>
+    <label>Código<input name="tk" placeholder="BBAS3 ou AAPL" required autocomplete="off"></label>
+    <label>Quantidade<input name="qtd" inputmode="decimal" required></label>
+    <label>Preço por ação<input name="preco" inputmode="decimal" required></label>
+    <label>Taxas e custos<input name="custos" inputmode="decimal" placeholder="0,00"></label>
+  </div><button class="ok">Registrar</button></form>
+  <div class="card"><h2>Operações</h2><div class="rola"><table id="cart-ops"></table></div></div>
+</section>
+
+<section id="gastos" data-aba="Gastos" hidden>
+  <h1>Gastos do mês</h1>
+  <form class="card" id="f-gasto"><h2>Registrar gasto</h2><div class="campos">
+    <label>Data<input type="date" name="data" required></label>
+    <label>Descrição<input name="desc" maxlength="80" required></label>
+    <label>Categoria<select name="cat"></select></label>
+    <label>Valor (R$)<input name="valor" inputmode="decimal" required></label>
+  </div><button class="ok">Registrar</button></form>
+  <div class="card"><h2>Importar extrato do banco</h2><p class="nota">Baixe o extrato em formato <b>OFX</b> no site ou aplicativo do seu banco e escolha o arquivo aqui. Só as saídas entram, e o que já foi importado não repete.</p><input type="file" id="ofx" accept=".ofx" aria-label="Arquivo OFX"></div>
+  <form class="card" id="f-meta"><h2>Limite de gastos do mês</h2><div class="campos"><label>Limite (R$)<input name="meta" inputmode="decimal" placeholder="Opcional"></label></div><button class="ok">Salvar limite</button></form>
+  <div class="card"><h2 id="g-tit">Lançamentos</h2><div class="rola"><table id="g-lista"></table></div></div>
+</section>
+
+<section id="proventos" data-aba="Proventos" hidden>
+  <h1>Dividendos e JCP recebidos</h1>
+  <div class="cards" id="p-cards"></div>
+  <form class="card" id="f-prov"><h2>Registrar provento</h2><div class="campos">
+    <label>Data do pagamento<input type="date" name="data" required></label>
+    <label>Código<input name="tk" required autocomplete="off"></label>
+    <label>Tipo<select name="tipo"><option>Dividendo</option><option>JCP</option><option>Rendimento</option></select></label>
+    <label>Valor que caiu na conta<input name="valor" inputmode="decimal" required></label>
+  </div><button class="ok">Registrar</button></form>
+  <div class="card"><h2>Recebidos</h2><div class="rola"><table id="p-lista"></table></div></div>
+</section>
+
+<section id="simulador" data-aba="Simulador" hidden>
+  <h1>Simulador de compra e venda</h1>
+  <p class="nota">É só uma simulação: nada é comprado nem vendido. Para operar de verdade, use a sua corretora.</p>
+  <form class="card" id="f-sim"><div class="campos">
+    <label>Operação<select name="tipo"><option value="compra">Compra</option><option value="venda">Venda</option></select></label>
+    <label>Código<input name="tk" required autocomplete="off"></label>
+    <label>Quantidade<input name="qtd" inputmode="decimal" required></label>
+    <label>Preço por ação<input name="preco" inputmode="decimal" required></label>
+    <label>Taxas e custos<input name="custos" inputmode="decimal" placeholder="0,00"></label>
+  </div><button class="ok">Simular</button></form>
+  <div class="cards" id="sim-res"></div>
+</section>
+
+<section id="contas" data-aba="Calculadoras" hidden>
+  <h1>Calculadoras</h1>
+  <form class="card" data-calc="juros"><h2>Juros compostos</h2><div class="campos">
+    <label>Valor inicial (R$)<input name="a" inputmode="decimal" value="1.000"></label><label>Aporte por mês (R$)<input name="b" inputmode="decimal" value="100"></label>
+    <label>Rendimento ao ano (%)<input name="c" inputmode="decimal" value="10"></label><label>Anos<input name="d" inputmode="numeric" value="10"></label></div><output></output></form>
+  <form class="card" data-calc="teto"><h2>Preço teto</h2><div class="campos">
+    <label>Dividendo por ação em 12 meses<input name="a" inputmode="decimal" value="1,20"></label><label>Dividend yield que você quer (%)<input name="b" inputmode="decimal" value="6"></label></div><output></output></form>
+  <form class="card" data-calc="renda"><h2>Quanto preciso para ter uma renda</h2><div class="campos">
+    <label>Renda por mês (R$)<input name="a" inputmode="decimal" value="1.000"></label><label>Dividend yield ao ano (%)<input name="b" inputmode="decimal" value="8"></label></div><output></output></form>
+  <form class="card" data-calc="cdb"><h2>CDB ou LCI/LCA?</h2><div class="campos">
+    <label>CDI ao ano (%)<input name="a" inputmode="decimal" placeholder="Taxa de hoje"></label><label>CDB (% do CDI)<input name="b" inputmode="decimal" value="110"></label>
+    <label>Imposto do CDB (%)<input name="c" inputmode="decimal" placeholder="Conforme o prazo"></label><label>LCI/LCA (% do CDI)<input name="d" inputmode="decimal" value="90"></label></div><output></output></form>
+  <p class="nota">As contas não consideram inflação. Rendimento passado não garante o futuro.</p>
+</section>
+
+<section id="backup" data-aba="Backup" hidden>
+  <h1>Backup</h1>
+  <div class="card"><h2>Guardar uma cópia</h2><p class="nota">O arquivo tem os seus lançamentos. Guarde num lugar seguro e não publique. Para usar em outro aparelho, importe o arquivo lá.</p><button class="ok" id="b-sai" type="button">Baixar backup</button></div>
+  <div class="card"><h2>Trazer uma cópia</h2><p class="nota">Substitui tudo o que está aqui agora.</p><input type="file" id="b-entra" accept=".json" aria-label="Arquivo de backup"></div>
+  <div class="card"><h2>Apagar tudo</h2><p class="nota">Apaga carteira, gastos e proventos deste aparelho. Não dá para desfazer.</p><button class="perigo" id="b-zera" type="button">Apagar tudo</button></div>
+</section>
+</main>
+<footer>Conteúdo educativo, não é recomendação de investimento. Confira os números com os informes da sua corretora antes de declarar imposto. Projeto de <a href="https://instagram.com/opaulocapital">Paulo Henrique | Dividendos (@opaulocapital)</a>.</footer>
+</div>
+<script src="js/calculos.js"></script>
+<script src="js/carteira.js"></script>
+</body>
+</html>
