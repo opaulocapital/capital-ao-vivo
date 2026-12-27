@@ -26,7 +26,7 @@ jobs:
         env:
           PORTAL_PUBLICO: "1"
       - name: Separar o que vai ao ar
-        run: mkdir site && cp -r index.html noticias.js blog site/
+        run: mkdir site && cp -r index.html noticias.js blog carteira.html css js site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
