@@ -2,7 +2,7 @@
 python noticias.py          uma vez
 python noticias.py --loop   repete a cada 10 minutos
 So titulo, data e link: a materia abre no site de origem."""
-import gzip,html,json,os,re,sys,time,urllib.request
+import html,json,os,re,sys,time,urllib.request,zlib
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime,timedelta,timezone
@@ -25,7 +25,7 @@ def ler(f):
     nome,url,dom,trecho,fuso=f
     try:
         with urllib.request.urlopen(urllib.request.Request(url,headers=UA),timeout=15) as r: x=r.read(6_000_000)
-        if x[:2]==b"\x1f\x8b": x=gzip.decompress(x)
+        if x[:2]==b"\x1f\x8b": x=zlib.decompressobj(31).decompress(x,20_000_000)
         out=[]
         for i in ET.fromstring(x.strip()).iter("item"):
             t=re.sub(r"\s+"," ",re.sub(r"<[^>]+>","",html.unescape(i.findtext("title") or ""))).strip();l=(i.findtext("link") or "").strip().split("/*http")[-1];l=("http"+l if l.startswith("s://") or l.startswith("://") else l).replace("http://","https://",1);h=urlsplit(l).hostname or ""

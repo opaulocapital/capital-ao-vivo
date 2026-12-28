@@ -12,7 +12,7 @@
         Write-Host ''; Write-Host '  Capital Ao Vivo' -ForegroundColor Yellow; Write-Host '  Baixando...'
         $novo = Join-Path $pasta 'novo'; New-Item -ItemType Directory -Force $novo | Out-Null
         # Confere o SHA-256: arquivo cortado ou trocado no caminho nao e instalado
-        $lista = @(@('capital.ps1', 'A442531D0033524A92A1C452A16F473C627C5CD301682FEF41799393D5FF79FE'), @('capital.ico', '144E9E4F7B12355821872AFFC7A2341393CB6695F61CFEC4FE50A886572D2497'))
+        $lista = @(@('capital.ps1', 'D7BE9DF2C6CC20C194AE614C231E1C7DDAD53FC6A37930D3D3F402C460ABF807'), @('capital.ico', '144E9E4F7B12355821872AFFC7A2341393CB6695F61CFEC4FE50A886572D2497'))
         foreach ($a in $lista) {
             Invoke-WebRequest ($fonte + 'windows/' + $a[0]) -OutFile (Join-Path $novo $a[0]) -UseBasicParsing -TimeoutSec 60
             if ((Get-FileHash (Join-Path $novo $a[0]) -Algorithm SHA256).Hash -ne $a[1]) { throw "O arquivo $($a[0]) nao confere com o original. Nada foi instalado. Tente de novo em 10 minutos." }
