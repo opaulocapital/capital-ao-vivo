@@ -2,6 +2,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<!-- só roda o script desta página (conferido pelo código sha256) e o noticias.js; gráficos só do TradingView, dentro de quadros isolados -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-3DMUaBlRaaWr+OF563AVtvzpdA579i5cquwNWlmOilA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://agenciabrasil.ebc.com.br; frame-src https://www.tradingview-widget.com; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Capital Ao Vivo | Bolsa, Nasdaq e S&amp;P 500 em tempo real</title>
 <meta name="description" content="Ibovespa, Nasdaq, S&P 500, dólar e notícias do mercado em tempo real, explicados de forma simples. Por Paulo Henrique | Dividendos (@opaulocapital).">
@@ -172,7 +175,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--mute);fo
 
 <script>
 {
-  const TV = "https://s3.tradingview.com/external-embedding/";
+  const TV = "https://www.tradingview-widget.com/embed-widget/";
   const quadros = {};
   // topo e índices carregam na hora; os de baixo, só quando chegam perto da tela (alivia o navegador)
   const olho = "IntersectionObserver" in window ? new IntersectionObserver(v => v.forEach(e => { if (e.isIntersecting) { olho.unobserve(e.target); montar(e.target.id); } }), { rootMargin: "600px" }) : null;
@@ -183,9 +186,11 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--mute);fo
   const montar = id => {
     const [file, cfg] = quadros[id];
     const box = document.getElementById(id); box.replaceChildren(); box.closest(".pilha")?.classList.add("reserva-on");
-    box.classList.add("tradingview-widget-container");
-    const inner = document.createElement("div"); inner.className = "tradingview-widget-container__widget"; box.appendChild(inner);
-    const s = document.createElement("script"); s.src = TV + file; s.async = true; s.textContent = JSON.stringify(cfg); box.appendChild(s);
+    // quadro isolado: o código do TradingView roda no endereço deles e não alcança esta página nem a Minha Carteira
+    const { locale, ...resto } = cfg, nome = file.replace(/^embed-widget-|\.js$/g, ""), q = document.createElement("iframe");
+    q.setAttribute("sandbox", "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"); q.title = "Gráfico do TradingView: " + nome; q.setAttribute("scrolling", "no");
+    q.style.cssText = `display:block;border:0;width:100%;height:${cfg.height || 84}px`;
+    q.src = TV + nome + "/?locale=" + locale + "#" + encodeURIComponent(JSON.stringify({ ...resto, utm_source: location.hostname, utm_medium: "widget", utm_campaign: nome })); box.append(q);
   };
   // o gráfico próprio (reserva) só sai de cena quando o TradingView avisa que desenhou o dele
   addEventListener("message", e => {
@@ -193,7 +198,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--mute);fo
     [...document.querySelectorAll(".pilha iframe")].find(f => f.contentWindow === e.source)?.closest(".pilha").classList.remove("reserva-on");
   });
   const reserva = ind => Object.entries(ind || {}).forEach(([id, d]) => {
-    const cx = document.getElementById("r-" + id); if (!cx) return;
+    const cx = document.getElementById("r-" + id); if (!cx || !Array.isArray(d?.p) || ![d.v, d.a, d.h, ...d.p.flat()].every(Number.isFinite)) return;
     const n = x => x.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), va = (d.v / d.a - 1) * 100, sobe = va >= 0;
     const ys = d.p.map(p => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), x0 = d.p[0][0], dx = d.p.at(-1)[0] - x0 || 1;
     const pts = d.p.map(p => ((p[0] - x0) / dx * 300).toFixed(1) + "," + (195 - (p[1] - lo) / (hi - lo || 1) * 185).toFixed(1)).join(" ");

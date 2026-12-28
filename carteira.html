@@ -14,17 +14,26 @@
 <div class="wrap">
 <header>
   <a class="brand" href="index.html"><b>Capital</b><span>MINHA CARTEIRA</span></a>
-  <a class="volta" href="index.html">← Mercado ao vivo</a>
+  <span class="lado"><button class="link" id="b-trava" type="button" hidden>🔒 Travar agora</button><a class="volta" href="index.html">← Mercado ao vivo</a></span>
 </header>
-<p class="aviso"><b>Seus dados ficam só neste aparelho.</b> Nada é enviado para a internet, e nenhuma ordem vai para a bolsa. Faça backup de vez em quando na aba Backup.</p>
+<p class="aviso"><b>Seus dados ficam só neste aparelho.</b> Nada é enviado para a internet, e nenhuma ordem vai para a bolsa. Crie uma senha na aba Segurança e faça backup de vez em quando.</p>
 <nav id="abas" aria-label="Partes da carteira"></nav>
 <p id="msg" role="status" aria-live="polite"></p>
+<section id="cofre" hidden>
+  <h1>🔒 Carteira protegida</h1>
+  <form class="card" id="f-abrir"><div class="campos"><label>Sua senha<input type="password" name="senha" required autocomplete="current-password"></label></div><button class="ok">Abrir</button></form>
+  <button class="link" id="b-esqueci" type="button">Esqueci a senha</button>
+</section>
 
 <main>
+<form class="card" id="f-frase"><h2>Lançar por frase</h2>
+  <div class="frase"><input name="frase" maxlength="200" required autocomplete="off" enterkeyhint="go" placeholder="gastei 45 reais no mercado ontem" aria-label="O que aconteceu"><button class="ok">Preencher</button></div>
+  <p class="nota">Digite ou fale pelo microfone do teclado (no Windows, tecla Windows + H). Também entende <b>recebi 200 da venda da bicicleta</b>, <b>comprei 100 BBAS3 a 20 reais</b> e <b>recebi 35 de dividendo da TAEE11</b>. Você confere antes de gravar. No ditado, o áudio passa pela Apple, pelo Google ou pela Microsoft, conforme o aparelho.</p>
+</form>
 <section id="resumo" data-aba="Resumo do mês">
   <div class="linha"><h1>Resumo do mês</h1><input type="month" id="mes" aria-label="Mês"></div>
   <div class="cards" id="res-cards"></div>
-  <div class="card"><h2>Gastos por categoria</h2><div id="res-cat"></div></div>
+  <div class="card"><h2>Saídas por categoria</h2><div id="res-cat"></div></div>
   <div class="card"><h2>Últimos 6 meses</h2><div class="rola"><table id="res-meses"></table></div></div>
 </section>
 
@@ -43,16 +52,17 @@
   <div class="card"><h2>Operações</h2><div class="rola"><table id="cart-ops"></table></div></div>
 </section>
 
-<section id="gastos" data-aba="Gastos" hidden>
-  <h1>Gastos do mês</h1>
-  <form class="card" id="f-gasto"><h2>Registrar gasto</h2><div class="campos">
+<section id="gastos" data-aba="Entradas e saídas" hidden>
+  <h1>Entradas e saídas</h1>
+  <form class="card" id="f-gasto"><h2>Registrar entrada ou saída</h2><div class="campos">
+    <label>Tipo<select name="tipo"><option value="saida">Saída</option><option value="entrada">Entrada</option></select></label>
     <label>Data<input type="date" name="data" required></label>
     <label>Descrição<input name="desc" maxlength="80" required></label>
     <label>Categoria<select name="cat"></select></label>
     <label>Valor (R$)<input name="valor" inputmode="decimal" required></label>
   </div><button class="ok">Registrar</button></form>
-  <div class="card"><h2>Importar extrato do banco</h2><p class="nota">Baixe o extrato em formato <b>OFX</b> no site ou aplicativo do seu banco e escolha o arquivo aqui. Só as saídas entram, e o que já foi importado não repete.</p><input type="file" id="ofx" accept=".ofx" aria-label="Arquivo OFX"></div>
-  <form class="card" id="f-meta"><h2>Limite de gastos do mês</h2><div class="campos"><label>Limite (R$)<input name="meta" inputmode="decimal" placeholder="Opcional"></label></div><button class="ok">Salvar limite</button></form>
+  <div class="card"><h2>Importar extrato do banco</h2><p class="nota">Baixe o extrato em formato <b>OFX</b> no site ou aplicativo do seu banco e escolha o arquivo aqui. Entradas e saídas vêm juntas, e o que já foi importado não repete.</p><input type="file" id="ofx" accept=".ofx" aria-label="Arquivo OFX"></div>
+  <form class="card" id="f-meta"><h2>Limite de saídas do mês</h2><div class="campos"><label>Limite (R$)<input name="meta" inputmode="decimal" placeholder="Opcional"></label></div><button class="ok">Salvar limite</button></form>
   <div class="card"><h2 id="g-tit">Lançamentos</h2><div class="rola"><table id="g-lista"></table></div></div>
 </section>
 
@@ -96,11 +106,20 @@
   <p class="nota">As contas não consideram inflação. Rendimento passado não garante o futuro.</p>
 </section>
 
+<section id="seguranca" data-aba="Segurança" hidden>
+  <h1>Segurança</h1>
+  <div class="card"><h2>Como está agora</h2><p id="s-estado"></p><div id="s-tem" hidden><button class="perigo" id="b-tira" type="button">Tirar a senha</button></div></div>
+  <form class="card" id="f-senha"><h2 id="s-tit">Criar uma senha</h2><p class="nota">Com senha, os seus lançamentos e o backup ficam embaralhados (criptografia AES-256). <b>Ninguém consegue recuperar a senha, nem o autor do programa.</b> Guarde num lugar seguro e não use a senha do banco.</p><div class="campos">
+    <label>Senha nova (10 caracteres ou mais)<input type="password" name="nova" required autocomplete="new-password"></label>
+    <label>Repita a senha<input type="password" name="repete" required autocomplete="new-password"></label>
+  </div><button class="ok">Proteger</button></form>
+</section>
+
 <section id="backup" data-aba="Backup" hidden>
   <h1>Backup</h1>
-  <div class="card"><h2>Guardar uma cópia</h2><p class="nota">O arquivo tem os seus lançamentos. Guarde num lugar seguro e não publique. Para usar em outro aparelho, importe o arquivo lá.</p><button class="ok" id="b-sai" type="button">Baixar backup</button></div>
-  <div class="card"><h2>Trazer uma cópia</h2><p class="nota">Substitui tudo o que está aqui agora.</p><input type="file" id="b-entra" accept=".json" aria-label="Arquivo de backup"></div>
-  <div class="card"><h2>Apagar tudo</h2><p class="nota">Apaga carteira, gastos e proventos deste aparelho. Não dá para desfazer.</p><button class="perigo" id="b-zera" type="button">Apagar tudo</button></div>
+  <div class="card"><h2>Guardar uma cópia</h2><p class="nota">O arquivo tem os seus lançamentos. Se a carteira tiver senha, ele sai protegido com ela. Backups antigos continuam com a senha da época. Guarde num lugar seguro e não publique.</p><button class="ok" id="b-sai" type="button">Baixar backup</button></div>
+  <div class="card"><h2>Trazer uma cópia</h2><p class="nota">Substitui tudo o que está aqui agora.</p><div class="campos"><label>Senha do backup, se ele tiver<input type="password" id="b-senha" autocomplete="off"></label></div><input type="file" id="b-entra" accept=".json" aria-label="Arquivo de backup"></div>
+  <div class="card"><h2>Apagar tudo</h2><p class="nota">Apaga carteira, entradas, saídas e proventos deste aparelho. Não dá para desfazer.</p><button class="perigo" id="b-zera" type="button">Apagar tudo</button></div>
 </section>
 </main>
 <footer>Conteúdo educativo, não é recomendação de investimento. Confira os números com os informes da sua corretora antes de declarar imposto. Projeto de <a href="https://instagram.com/opaulocapital">Paulo Henrique | Dividendos (@opaulocapital)</a>.</footer>
