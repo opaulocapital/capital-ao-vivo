@@ -20,23 +20,50 @@ if ($Acao -eq 'desinstalar') {
 }
 if ($Acao) { Write-Host 'Use:  capital   ou   capital desinstalar'; exit 1 }
 
-# Arquivos da pagina e um trecho que cada um precisa ter: so troca os guardados se todos vieram inteiros
-$paginas = [ordered]@{ 'index.html' = '</html>'; 'noticias.js' = 'NOTICIAS'; 'carteira.html' = '</html>'; 'css/carteira.css' = 'footer{'; 'js/calculos.js' = 'raiz.Calculos'; 'js/carteira.js' = 'desenhar();' }
-function Baixar($nomes) {
+# A pagina so e aceita com a assinatura do autor; as noticias entram como dados, nunca como programa.
+$publica = '<RSAKeyValue><Modulus>y3lWJXYx3bskAXuSZHqlpXghpavTacCZ8SNaD89Bj+Po1YWeFBVf2jpdOmeewZy/tqBl45gz8TxYTM2qad+a+/qSwU9hB08Fg7TQspqDX6HiESxsx9P1jT5DOwyR3jUKdhxUrNgCkgD60GdRr3C6xPjRN0HXfHqyXc1z3CJRW4p3DXEDzC7a6kJAG8gNDLlS9OGKSFcavyhtJG3vbVp9o5UsEYDtcO5a6zMD14txIos0SoLipRbZuXDZfhQS+v8LJ5LEvVn49Tkrisc7ug1Kb4+/8FTANyg+gjOCucI/Q2mpXXJLUGMAgX6jsQ6TKRrTg6KosRh57J1LUdWvX+VMWvglCliY14ljAGFYblyomS8l5JVRGPMES6bOv8MsSxyv/d2EW34l0FhOIo9cd7oznzOH2ldb2cuqv176upt/y8pN9EcrEcHnqL7fd8Ix/8fP+NL9r+1rC9IcHgKs/rRxi8F7P7iBkOwrDIcdFXNnpXgmLnwcUHkT0xLgGE3O2mS1</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>'
+$lista = 'index.html', 'carteira.html', 'css/carteira.css', 'js/calculos.js', 'js/carteira.js'
+$jornais = '(^|\.)(moneytimes\.com\.br|seudinheiro\.com|globo\.com|exame\.com|investing\.com|cnnbrasil\.com\.br|poder360\.com\.br|ebc\.com\.br|infomoney\.com\.br)$'
+$memoria = @{ 'noticias.js' = [Text.Encoding]::UTF8.GetBytes('window.NOTICIAS={"itens":[]};') }; $versao = [long]0      # o que a janela recebe sai da memoria, ja conferido
+function DaInternet($n) { $w = New-Object Net.WebClient; try { return ,$w.DownloadData($site + $n + '?' + (Get-Date).Ticks) } finally { $w.Dispose() } }
+function DoDisco($n) { return ,[IO.File]::ReadAllBytes((Join-Path $pasta $n)) }
+function Gravar($n, $b) { $f = Join-Path $pasta $n; New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null; [IO.File]::WriteAllBytes($f, $b) }
+# Devolve 'nova', 'igual' ou 'recusada'; sem internet, da erro
+function Conferir($de) {
+    $folha = & $de 'versao.json'; $texto = & $de 'versao.json.sig'
+    try { $firma = [Convert]::FromBase64String([Text.Encoding]::ASCII.GetString($texto).Trim()) } catch { return 'recusada' }
+    $rsa = New-Object Security.Cryptography.RSACryptoServiceProvider; $rsa.PersistKeyInCsp = $false
+    try { $rsa.FromXmlString($publica); if (-not $rsa.VerifyData($folha, 'SHA256', $firma)) { return 'recusada' } } finally { $rsa.Dispose() }
+    $j = [Text.Encoding]::UTF8.GetString($folha) | ConvertFrom-Json
+    if ([long]$j.versao -le $script:versao) { return 'igual' }                          # nunca volta para uma versao velha
+    $novos = @{}; $sha = [Security.Cryptography.SHA256]::Create()
+    foreach ($n in $lista) {
+        $b = & $de $n; if ([BitConverter]::ToString($sha.ComputeHash($b)).Replace('-', '') -ne $j.arquivos.$n) { return 'recusada' }
+        $novos[$n] = $b
+    }
+    foreach ($n in $lista) { $memoria[$n] = $novos[$n] }; $script:versao = [long]$j.versao
+    if ($de -eq 'DaInternet') { foreach ($n in $lista) { Gravar $n $novos[$n] }; Gravar 'versao.json' $folha; Gravar 'versao.json.sig' $texto }
+    return 'nova'
+}
+function Noticias($de) {
     try {
-        foreach ($n in $nomes) {
-            $tmp = Join-Path $pasta "$n.tmp"; New-Item -ItemType Directory -Force (Split-Path $tmp) | Out-Null
-            Invoke-WebRequest ($site + $n) -OutFile $tmp -UseBasicParsing -TimeoutSec 15
-            if (-not ([IO.File]::ReadAllText($tmp).Contains($paginas[$n]))) { return $false }
-        }
-        foreach ($n in $nomes) { Move-Item (Join-Path $pasta "$n.tmp") (Join-Path $pasta $n) -Force }
-        return $true
+        $t = [Text.Encoding]::UTF8.GetString((& $de 'noticias.js')).Trim(); $ini = 'window.NOTICIAS='; if (-not $t.StartsWith($ini)) { return $false }
+        $j = $t.Substring($ini.Length).TrimEnd(';') | ConvertFrom-Json; $data = '\A\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\z'; $u = $null
+        $itens = @(foreach ($i in @($j.itens | Select-Object -First 300)) {
+            if (($i.f, $i.t, $i.l, $i.d | Where-Object { $_ -isnot [string] }) -or $i.f.Length -gt 40 -or $i.t.Length -gt 400 -or $i.d -notmatch $data) { continue }
+            if (-not [Uri]::TryCreate($i.l, 'Absolute', [ref]$u) -or $u.Scheme -ne 'https' -or $u.UserInfo -or -not $u.IsDefaultPort -or $u.Host -notmatch $jornais) { continue }
+            [pscustomobject]@{ f = $i.f; t = $i.t; l = $u.AbsoluteUri; d = $i.d }
+        })
+        if (-not $itens.Count) { return $false }
+        $em = if ($j.em -is [string] -and $j.em -match $data) { $j.em } else { '' }
+        $b = [Text.Encoding]::UTF8.GetBytes($ini + (ConvertTo-Json ([pscustomobject]@{ em = $em; itens = $itens }) -Compress -Depth 4) + ';')
+        $memoria['noticias.js'] = $b; if ($de -eq 'DaInternet') { Gravar 'noticias.js' $b }; return $true
     } catch { return $false }
 }
 function Janela {
     foreach ($p in ${env:ProgramFiles(x86)}, $env:ProgramFiles) {
         $edge = "$p\Microsoft\Edge\Application\msedge.exe"
-        if (Test-Path $edge) { return Start-Process $edge -PassThru -ArgumentList "--app=$url", "--user-data-dir=`"$perfil`"", '--no-first-run', '--no-default-browser-check', '--disable-background-mode', '--window-size=1400,900' }
+        if (Test-Path $edge) { return Start-Process $edge -PassThru -ArgumentList "--app=$url", "--user-data-dir=`"$perfil`"", '--no-first-run', '--no-default-browser-check', '--disable-background-mode', '--disable-extensions', '--window-size=1400,900' }
     }
     Start-Process $url
 }
@@ -47,8 +74,11 @@ try { $servidor.Start() } catch {
 }
 try {
     Write-Host ''; Write-Host '  Capital Ao Vivo' -ForegroundColor Yellow; Write-Host '  Buscando a versão mais nova...'
-    $ok = Baixar @($paginas.Keys); $ultima = Get-Date
-    if (-not $ok -and -not (Test-Path (Join-Path $pasta 'index.html'))) { Write-Host '  Sem internet ou site fora do ar. Na primeira vez, o programa precisa de internet para abrir.' -ForegroundColor Red; exit 1 }
+    try { Conferir 'DoDisco' | Out-Null } catch { }; Noticias 'DoDisco' | Out-Null
+    $estado = try { Conferir 'DaInternet' } catch { 'falhou' }; $ok = Noticias 'DaInternet'; $ultima = Get-Date
+    if ($estado -eq 'recusada') { Write-Host '  A atualização do site não passou na conferência de segurança e foi RECUSADA.' -ForegroundColor Red }
+    if (-not $versao -and $estado -eq 'recusada') { exit 1 }
+    if (-not $versao) { Write-Host '  Sem internet ou site fora do ar. Na primeira vez, o programa precisa de internet para abrir.' -ForegroundColor Red; exit 1 }
     if ($ok) { Write-Host "  Atualizado às $($ultima.ToString('HH:mm'))." -ForegroundColor Green }
     else { Write-Host '  Sem internet ou site fora do ar: NÃO atualizou. As notícias são as da última vez.' -ForegroundColor Red }
     Write-Host "  Rodando em $url"; Write-Host '  Para fechar, feche a janela do programa ou aperte Ctrl+C aqui.'; Write-Host ''
@@ -60,12 +90,12 @@ try {
         $c = $pedido.Result; $pedido = $servidor.GetContextAsync()
         try {
             $nome = $c.Request.Url.AbsolutePath.TrimStart('/'); if (-not $nome) { $nome = 'index.html' }; if ($nome -eq 'favicon.ico') { $nome = 'capital.ico' }
-            if ($nome -eq 'noticias.js' -and ((Get-Date) - $ultima).TotalMinutes -ge 10) { $ultima = Get-Date; Baixar @('noticias.js') | Out-Null }
-            $daCarteira = $nome -match '^(carteira\.html|css/|js/)'; $noCofre = $c.Request.Url.Port -eq $porta + 1; $c.Response.Headers.Add('X-Content-Type-Options', 'nosniff'); $c.Response.Headers.Add('X-Frame-Options', 'DENY')
+            if ($nome -eq 'noticias.js' -and ((Get-Date) - $ultima).TotalMinutes -ge 10) { $ultima = Get-Date; Noticias 'DaInternet' | Out-Null }
+            $daCarteira = $nome -match '^(carteira\.html|css/|js/)'; $noCofre = $c.Request.Url.Port -eq $porta + 1; $c.Response.Headers.Add('X-Content-Type-Options', 'nosniff'); $c.Response.Headers.Add('X-Frame-Options', 'DENY'); $c.Response.Headers.Add('Cross-Origin-Resource-Policy', 'same-origin'); $c.Response.Headers.Add('Content-Security-Policy', "frame-ancestors 'none'")
             if ($c.Request.HttpMethod -ne 'GET') { $c.Response.StatusCode = 405 }
-            elseif ($paginas.Contains($nome) -and $daCarteira -ne $noCofre) { $c.Response.Redirect($(if ($daCarteira) { $cofre } else { $url }) + $nome) }
-            elseif ($paginas.Contains($nome) -or $nome -eq 'capital.ico') {               # so os arquivos da lista saem daqui
-                $corpo = [IO.File]::ReadAllBytes((Join-Path $pasta $nome)); $c.Response.ContentType = $tipos[[IO.Path]::GetExtension($nome)]; $c.Response.Headers.Add('Cache-Control', 'no-store')
+            elseif ($memoria.ContainsKey($nome) -and $daCarteira -ne $noCofre) { $c.Response.Redirect($(if ($daCarteira) { $cofre } else { $url }) + $nome) }
+            elseif ($memoria.ContainsKey($nome) -or $nome -eq 'capital.ico') {               # so os arquivos da lista saem daqui
+                $corpo = if ($nome -eq 'capital.ico') { DoDisco $nome } else { $memoria[$nome] }; $c.Response.ContentType = $tipos[[IO.Path]::GetExtension($nome)]; $c.Response.Headers.Add('Cache-Control', 'no-store')
                 $c.Response.ContentLength64 = $corpo.Length; $c.Response.OutputStream.Write($corpo, 0, $corpo.Length)
             } elseif ($nome -like 'blog/*') { $c.Response.Redirect($site + $nome) }
             else { $c.Response.StatusCode = 404 }
